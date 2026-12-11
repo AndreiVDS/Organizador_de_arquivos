@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/AndreiVDS/Organizador_de_arquivos/actions/workflows/ci.yml/badge.svg)](https://github.com/AndreiVDS/Organizador_de_arquivos/actions/workflows/ci.yml)
 ![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)
-![tests](https://img.shields.io/badge/tests-11_passing-6e9f18)
+![tests](https://img.shields.io/badge/tests-16_passing-6e9f18)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 A command-line tool that **sorts a folder's files into category subfolders** — run it once
@@ -13,6 +13,7 @@ over a mess, or leave it running to tidy new files as they land.
 ```bash
 organizar ~/Downloads                  # sort once
 organizar ~/Downloads --dry-run        # print the plan, move nothing
+organizar ~/Downloads --undo           # changed your mind? put the last run back
 organizar ~/Downloads --watch          # sort, then keep sorting new files (Ctrl+C to stop)
 organizar . --only imagem,video        # restrict to some categories
 organizar . --recursive                # also sweep files already in subfolders
@@ -46,13 +47,18 @@ organizar.py      entry point (also the PyInstaller target)
 `plan()` and `apply()` are separate on purpose: `--dry-run` is just `apply(..., dry_run=True)`,
 and the tests drive `plan`/`apply` against a temp directory with no mocking.
 
+Every real run is journaled in `.organizador-historico.json` (last 20 runs, paths relative to the
+folder), so `--undo` can reverse the latest one. Undo never overwrites: if a file with the same
+name has appeared in the meantime, the restored one becomes `name (1).ext`.
+
 ## Install / develop
 
 ```bash
 pip install -e .            # gives you the `organizar` command
 python organizar.py --help  # or run it directly
 
-pip install -e ".[dev]" && pytest   # 11 tests
+pip install -e ".[dev]" && pytest   # 16 tests
+ruff check . && ruff format --check .   # lint + formatting (also enforced in CI)
 ```
 
 Build a standalone executable with `pyinstaller organizar.spec` (output in `dist/`).

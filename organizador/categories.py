@@ -26,12 +26,14 @@ DEFAULT: dict[str, tuple[str, list[str]]] = {
 
 @dataclass(frozen=True)
 class Categories:
-    _by_ext: dict[str, str]           # ".pdf" -> "PDF"
-    _folders: dict[str, str]          # "pdf"  -> "PDF"
+    _by_ext: dict[str, str]  # ".pdf" -> "PDF"
+    _folders: dict[str, str]  # "pdf"  -> "PDF"
     others_folder: str = OTHERS
 
     @classmethod
-    def build(cls, mapping: dict[str, tuple[str, list[str]]] = DEFAULT, only: set[str] | None = None) -> "Categories":
+    def build(
+        cls, mapping: dict[str, tuple[str, list[str]]] = DEFAULT, only: set[str] | None = None
+    ) -> Categories:
         by_ext: dict[str, str] = {}
         folders: dict[str, str] = {}
         for key, (folder, exts) in mapping.items():
@@ -43,7 +45,7 @@ class Categories:
         return cls(by_ext, folders)
 
     @classmethod
-    def from_json(cls, path: str | Path, only: set[str] | None = None) -> "Categories":
+    def from_json(cls, path: str | Path, only: set[str] | None = None) -> Categories:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
         mapping = {k: (v["folder"], list(v["extensions"])) for k, v in raw.items()}
         return cls.build(mapping, only)

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from organizador.categories import Categories, DEFAULT
+from organizador.categories import DEFAULT, Categories
 from organizador.organizer import apply, plan
 
 
@@ -16,7 +16,7 @@ def test_plan_lists_moves_without_touching_disk(tmp_path):
     moves = plan(tmp_path, cats)
 
     assert {m.src.name for m in moves} == {"a.pdf", "b.png", "notes.txt"}
-    assert (tmp_path / "a.pdf").exists()          # nothing moved yet
+    assert (tmp_path / "a.pdf").exists()  # nothing moved yet
     assert not (tmp_path / "PDF").exists()
 
 

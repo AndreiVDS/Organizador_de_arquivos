@@ -12,6 +12,8 @@ from .categories import Categories
 
 log = logging.getLogger(__name__)
 
+HISTORY_FILE = ".organizador-historico.json"  # written by history.py, never sorted
+
 
 @dataclass(frozen=True)
 class Move:
@@ -31,7 +33,7 @@ def plan(folder: Path, categories: Categories, *, recursive: bool = False) -> li
 
     moves: list[Move] = []
     for entry in sorted(files):
-        if not entry.is_file():
+        if not entry.is_file() or entry.name == HISTORY_FILE:
             continue
         if any(parent in managed for parent in entry.parents):
             dest_dir = folder / categories.folder_for(entry.name)
@@ -41,38 +43,67 @@ def plan(folder: Path, categories: Categories, *, recursive: bool = False) -> li
     return moves
 
 
-def apply(moves: list[Move], *, dry_run: bool = False, retries: int = 5) -> int:
+def apply(
+    moves: list[Move],
+    *,
+    dry_run: bool = False,
+    retries: int = 5,
+    journal: list[tuple[Path, Path]] | None = None,
+) -> int:
+    """Do the moves. If `journal` is given, each (original, new) path pair is appended to it,
+    so the run can be undone later (see `undo`)."""
     done = 0
     for mv in moves:
         if dry_run:
             log.info("[dry-run] %s -> %s/", mv.src.name, mv.dest_dir.name)
             done += 1
-        elif _move_one(mv, retries):
+            continue
+        target = _move_one(mv, retries)
+        if target is not None:
             done += 1
+            if journal is not None:
+                journal.append((mv.src, target))
     return done
 
 
-def _move_one(mv: Move, retries: int) -> bool:
+def undo(pairs: list[tuple[Path, Path]]) -> int:
+    """Move files back to where they were. Skips files that were moved or deleted since;
+    never overwrites (a name clash becomes 'file (1).ext')."""
+    restored = 0
+    for original, moved_to in reversed(pairs):
+        if not moved_to.is_file():
+            log.warning("%s is no longer there, skipping", moved_to)
+            continue
+        original.parent.mkdir(parents=True, exist_ok=True)
+        target = _unique(original)
+        shutil.move(str(moved_to), str(target))
+        log.info("%s <- %s/", target.name, moved_to.parent.name)
+        restored += 1
+    return restored
+
+
+def _move_one(mv: Move, retries: int) -> Path | None:
+    """Returns where the file ended up, or None if it wasn't moved."""
     if mv.src.parent == mv.dest_dir:
-        return False
+        return None
     mv.dest_dir.mkdir(parents=True, exist_ok=True)
     target = _unique(mv.dest)
     for attempt in range(1, retries + 1):
         try:
             shutil.move(str(mv.src), str(target))
             log.info("%s -> %s/", mv.src.name, mv.dest_dir.name)
-            return True
+            return target
         except PermissionError:
             log.warning("%s in use, retry %d/%d", mv.src.name, attempt, retries)
             time.sleep(1)
         except FileNotFoundError:
             log.warning("%s vanished before it could be moved", mv.src.name)
-            return False
+            return None
         except OSError as exc:
             log.error("could not move %s: %s", mv.src.name, exc)
-            return False
+            return None
     log.error("gave up on %s after %d tries", mv.src.name, retries)
-    return False
+    return None
 
 
 def _unique(path: Path) -> Path:
