@@ -3,14 +3,14 @@ name = "organizador"
 version = "1.0.0"
 description = "Sort a folder's files into category subfolders — one-off or as a live watcher."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = ["watchdog>=3.0"]
 
 [project.scripts]
 organizar = "organizador.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.8"]
 
 [build-system]
 requires = ["setuptools>=68"]
@@ -23,3 +23,10 @@ packages = ["organizador"]
 testpaths = ["tests"]
 addopts = "-q"
 pythonpath = ["."]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]

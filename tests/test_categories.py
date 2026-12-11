@@ -1,6 +1,6 @@
 import json
 
-from organizador.categories import Categories, DEFAULT
+from organizador.categories import DEFAULT, Categories
 
 
 def test_folder_for_known_and_unknown():
